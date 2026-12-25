@@ -15,15 +15,17 @@ jobs:
       - name: Build the Docker image
         run: make docker-image
 
-      - name: Run the C and Python tests
+      - name: Run the C tests, replay tests and trace check
         run: make docker-test
 
-      - name: Fly the scripted flight and plot it
-        run: make docker-sim
+      - name: Run every replay scenario and draw the plots
+        run: make docker-sim docker-results
 
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: flight-log
+          name: results
           path: |
             logs/flight.csv
             logs/flight.png
+            README.md
+            docs/img/

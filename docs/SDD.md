@@ -20,8 +20,21 @@ These apply everywhere in the project. Never mix them.
 ## Known limitations
 
 - Logged specific force is measured at the pilot station, not the centre of gravity.
-- An accelerometer only shows the gravity direction when the aircraft is not accelerating. In
-  a sustained coordinated turn it misleads the filter. To be tested and reported.
+- An accelerometer only shows the gravity direction when the aircraft is not accelerating. See
+  "Known limitations of this design" below for what that costs.
+
+## Code structure
+
+| Folder | Job |
+|---|---|
+| `fsw/math` | vectors, quaternions, 7x7 matrices |
+| `fsw/ekf` | the filter maths: prediction and updates |
+| `fsw/attitude` | which readings to trust, start-up, status |
+| `fsw/app` | one 10 ms step: read, estimate, write |
+| `hal` | `hal.h` is the only way in and out; `hal_sim.c` connects it to Python |
+
+Nothing in `fsw/` keeps hidden state: everything lives in one `attitude_t` struct that the caller
+owns.
 
 ## Simulated flight (`sim/jsbsim_env.py`)
 
@@ -90,6 +103,10 @@ prototype diverge for some settings.
 the Joseph form `(I - K H) P (I - K H)' + K R K'`, which keeps it symmetric and positive with
 32-bit floats.
 
+The three accelerometer axes are applied one after the other, each as a single number. Their
+noise is independent, so this does the same job as one combined update, and it needs a division
+instead of a 3x3 matrix inverse.
+
 ### Noise values
 
 Typical of low-cost MEMS sensors. They are assumptions, not data for a specific part.
@@ -121,12 +138,15 @@ A status word tells the caller whether the attitude is valid and which sensors a
 
 - **Very gentle, long turns.** At 100 kt, 0.5 deg/s is about 3 deg of bank. Around and below that
   the turn check does not see the turn reliably, and the accelerometer slowly pulls roll towards
-  level. In the prototype, 60 s turns at 3 to 5 deg of bank gave up to about 7 deg of roll error
-  and 11 deg of heading error, while the attitude was still reported as valid. The final replay
-  will measure and report this case.
+  level, while the attitude is still reported as valid. The README has the measured errors at 3,
+  4 and 5 deg of bank.
+- **Speed changes without rotation.** At the top of a pitch-up the rotation stops for a moment
+  while the aircraft is still slowing down. The accelerometer passes both checks and pulls pitch
+  the wrong way by a few degrees. This causes the largest error in the scripted flight.
 - **Fewer corrections in manoeuvres.** The tight turn check means the filter relies on the gyros
   alone while the aircraft is manoeuvring.
 - **Accelerometer bias** cannot be told apart from tilt. 0.05 m/s^2 costs about 0.3 deg.
 - **Magnetic disturbances** (metal, electric currents) are not simulated.
 - **Stuck detection** relies on sensor noise making repeated values unlikely. A real sensor with
   coarse steps could repeat a value while healthy.
+- **No range check.** A gyro reading that is finite but impossibly large is not rejected.

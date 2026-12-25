@@ -1,8 +1,11 @@
 # Kestrel commands.
 #
 #   make build   compile the C code and unit tests
-#   make test    run the C tests (normal and with sanitizers) and the Python tests
+#   make test    run the C tests (normal and with sanitizers), the replay tests and the
+#                requirement trace check. `make -j3 test` runs them side by side.
 #   make sim     fly the scripted JSBSim flight and plot it into logs/
+#   make results run every replay scenario and update the README tables and plots
+#   make trace   update docs/trace_matrix.md
 #
 # These use .venv if it exists (create it with `make venv`), otherwise the tools on PATH.
 # To run any of them inside the pinned Docker image, add the docker- prefix, for example
@@ -15,7 +18,11 @@ CTEST    := $(VENV_BIN)ctest
 BUILD    ?= build
 IMAGE    ?= kestrel-tools
 
-.PHONY: build build-sanitize test test-c test-py sim venv docker-image
+# Where the Python code finds the compiled flight software
+export KESTREL_BUILD := $(BUILD)/plain
+
+.PHONY: build build-sanitize test test-c test-plain test-sanitize test-py trace trace-check \
+        sim results venv docker-image
 
 build:
 	$(CMAKE) -S . -B $(BUILD)/plain
@@ -25,14 +32,27 @@ build-sanitize:
 	$(CMAKE) -S . -B $(BUILD)/sanitize -DKESTREL_SANITIZE=ON
 	$(CMAKE) --build $(BUILD)/sanitize
 
-test: test-c test-py
+test: test-c test-py trace-check
 
-test-c: build build-sanitize
+test-c: test-plain test-sanitize
+
+test-plain: build
 	$(CTEST) --test-dir $(BUILD)/plain --output-on-failure --no-tests=error
+
+test-sanitize: build-sanitize
 	$(CTEST) --test-dir $(BUILD)/sanitize --output-on-failure --no-tests=error
 
-test-py:
+test-py: build
 	$(PYTHON) -m pytest tests/replay -v
+
+trace:
+	$(PYTHON) tools/trace.py
+
+trace-check:
+	$(PYTHON) tools/trace.py --check
+
+results: build
+	$(PYTHON) sim/report.py
 
 sim:
 	$(PYTHON) sim/jsbsim_env.py --out logs/flight.csv
