@@ -91,15 +91,19 @@ def make_trimmed_c172():
     if not fdm.load_model("c172x"):
         raise RuntimeError("JSBSim could not load c172x")
     fdm.set_dt(1.0 / RATE_HZ)
+    # Latitude must come first: setting it later makes JSBSim change the airspeed.
+    fdm["ic/lat-geod-deg"] = LATITUDE_DEG
     fdm["ic/h-sl-ft"] = ALTITUDE_FT
     fdm["ic/vc-kts"] = AIRSPEED_KT
     fdm["ic/psi-true-deg"] = HEADING_DEG
-    fdm["ic/lat-geod-deg"] = LATITUDE_DEG
     fdm["ic/gamma-deg"] = 0.0
     if not fdm.run_ic():
         raise RuntimeError("JSBSim rejected the initial conditions")
     fdm["propulsion/set-running"] = -1  # all engines
     fdm["simulation/do_simple_trim"] = 1  # full trim; JSBSim raises if it fails
+    altitude, airspeed = fdm["position/h-sl-ft"], fdm["velocities/vc-kts"]
+    if abs(altitude - ALTITUDE_FT) > 1.0 or abs(airspeed - AIRSPEED_KT) > 0.1:
+        raise RuntimeError(f"trimmed at {altitude:.1f} ft, {airspeed:.2f} kt instead")
     return fdm
 
 
