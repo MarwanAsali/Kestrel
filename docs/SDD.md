@@ -11,6 +11,12 @@ These apply everywhere in the project. Never mix them.
 - Accelerometer means specific force. Level, unaccelerated flight reads about
   `[0, 0, -9.81]` m/s^2.
 
+## Error handling
+
+- When `quat_normalize` returns false, the caller must treat the attitude as invalid. It must
+  never ignore the return value. The quaternion is left unchanged, so it still holds the bad
+  input.
+
 ## Known limitations
 
 - Logged specific force is measured at the pilot station, not the centre of gravity.

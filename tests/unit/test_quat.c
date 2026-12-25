@@ -1,4 +1,4 @@
-/* Tests for fsw/math/quat.c. They fail until that file exists.
+/* Tests for fsw/math/quat.c.
  *
  * Expected in fsw/math/quat.h:
  *
@@ -83,13 +83,30 @@ static void test_normalize_rejects_tiny(void)
     TEST_ASSERT_TRUE(q.w == 0.0f && q.x == 1e-10f && q.y == 0.0f && q.z == 0.0f);
 }
 
-/* N5. NaN and infinity must not get through as "valid". @verifies LLR-TBD */
-static void test_normalize_rejects_nan_and_infinity(void)
+/* Put one bad value in each component in turn. The rest is a valid unit quaternion. */
+static void check_normalize_rejects_in_each_component(float bad)
 {
-    quat_t with_nan = {1.0f, NAN, 0.0f, 0.0f};
-    quat_t with_inf = {1.0f, 0.0f, INFINITY, 0.0f};
-    TEST_ASSERT_FALSE(quat_normalize(&with_nan));
-    TEST_ASSERT_FALSE(quat_normalize(&with_inf));
+    quat_t bad_w = {bad, 0.4f, 0.4f, 0.8f};
+    quat_t bad_x = {0.2f, bad, 0.4f, 0.8f};
+    quat_t bad_y = {0.2f, 0.4f, bad, 0.8f};
+    quat_t bad_z = {0.2f, 0.4f, 0.4f, bad};
+    TEST_ASSERT_FALSE_MESSAGE(quat_normalize(&bad_w), "bad w");
+    TEST_ASSERT_FALSE_MESSAGE(quat_normalize(&bad_x), "bad x");
+    TEST_ASSERT_FALSE_MESSAGE(quat_normalize(&bad_y), "bad y");
+    TEST_ASSERT_FALSE_MESSAGE(quat_normalize(&bad_z), "bad z");
+}
+
+/* N5. NaN or infinity in any one component must not get through as "valid".
+ * @verifies LLR-TBD */
+static void test_normalize_rejects_nan(void)
+{
+    check_normalize_rejects_in_each_component(NAN);
+}
+
+/* @verifies LLR-TBD */
+static void test_normalize_rejects_infinity(void)
+{
+    check_normalize_rejects_in_each_component(INFINITY);
 }
 
 /* ---- quat_multiply ---- */
@@ -171,6 +188,16 @@ static void test_rotate_accelerometer_at_30_deg_bank(void)
     check_vec(1e-5f, 0.0f, 0.0f, -9.81f, quat_rotate_vec(q, accel));
 }
 
+/* R6. q and -q are the same rotation, so they must give the same result. @verifies LLR-TBD */
+static void test_rotate_by_q_and_minus_q_is_the_same(void)
+{
+    const quat_t q = {0.2f, -0.4f, 0.4f, 0.8f};
+    const quat_t minus_q = {-0.2f, 0.4f, -0.4f, -0.8f};
+    const vec3_t v = {1.0f, -2.0f, 3.0f};
+    const vec3_t expected = quat_rotate_vec(q, v);
+    check_vec(TOL, expected.x, expected.y, expected.z, quat_rotate_vec(minus_q, v));
+}
+
 /* ---- the functions together ---- */
 
 /* C1. Rotating by a*b is the same as rotating by b, then by a. With a = yaw 90 and
@@ -192,7 +219,8 @@ int main(void)
     RUN_TEST(test_normalize_keeps_unit_quaternion);
     RUN_TEST(test_normalize_rejects_zero);
     RUN_TEST(test_normalize_rejects_tiny);
-    RUN_TEST(test_normalize_rejects_nan_and_infinity);
+    RUN_TEST(test_normalize_rejects_nan);
+    RUN_TEST(test_normalize_rejects_infinity);
     RUN_TEST(test_multiply_by_identity);
     RUN_TEST(test_multiply_order_matters);
     RUN_TEST(test_multiply_general_case);
@@ -201,6 +229,7 @@ int main(void)
     RUN_TEST(test_rotate_pitch_90_nose_points_up);
     RUN_TEST(test_rotate_roll_90_right_wing_points_down);
     RUN_TEST(test_rotate_accelerometer_at_30_deg_bank);
+    RUN_TEST(test_rotate_by_q_and_minus_q_is_the_same);
     RUN_TEST(test_multiply_and_rotate_agree_on_order);
     return UNITY_END();
 }
