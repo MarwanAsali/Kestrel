@@ -90,6 +90,7 @@ def make_trimmed_c172():
     fdm.set_debug_level(0)
     if not fdm.load_model("c172x"):
         raise RuntimeError("JSBSim could not load c172x")
+    fdm.disable_output()  # c172x would otherwise write its own JSBout172B.csv here
     fdm.set_dt(1.0 / RATE_HZ)
     # Latitude must come first: setting it later makes JSBSim change the airspeed.
     fdm["ic/lat-geod-deg"] = LATITUDE_DEG
