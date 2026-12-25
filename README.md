@@ -86,7 +86,7 @@ reported as valid:
 
 ![Error in steady turns](docs/img/turns.png)
 
-Fixing this properly needs another sensor, such as airspeed or GPS.
+This is accepted for v0.1. See [Future work](#future-work).
 
 Also:
 
@@ -98,6 +98,12 @@ Also:
 - A gyro reading that is finite but far too large is not rejected.
 - The filter must start in level flight, and it needs a working magnetometer to start.
 - Everything runs on a laptop. Timing on a real processor has not been measured.
+
+## Future work
+
+- **Airspeed or GPS aiding.** Either one lets the filter work out the sideways acceleration of a
+  turn and remove it from the accelerometer reading. That targets the gentle-turn limitation
+  above.
 
 ## How to run it
 
