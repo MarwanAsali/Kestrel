@@ -1,27 +1,32 @@
-/* Checks that the compiler gives us what the fsw/ rules assume: C99 and 32-bit IEEE floats.
- * It tests the toolchain, not the flight software.
- *
- * @verifies TBD
- */
+/* Checks that the compiler gives us what the fsw/ rules assume. That the code builds with no
+ * warnings and runs with no sanitizer reports is enforced by the build flags: either one
+ * stops the build or fails the test run. */
 #include <float.h>
 #include <stdint.h>
-#include <stdio.h>
 
-static int check(int ok, const char *what)
+#include "unity.h"
+
+void setUp(void) {}
+void tearDown(void) {}
+
+/* @verifies LLR-003 */
+static void test_compiled_as_c99(void)
 {
-    printf("%s: %s\n", ok ? "PASS" : "FAIL", what);
-    return ok ? 0 : 1;
+    TEST_ASSERT_TRUE(__STDC_VERSION__ == 199901L);
+}
+
+/* @verifies LLR-003 */
+static void test_float_is_32_bit_ieee(void)
+{
+    TEST_ASSERT_EQUAL_UINT(sizeof(uint32_t), sizeof(float));
+    TEST_ASSERT_TRUE(FLT_RADIX == 2 && FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128);
+    TEST_ASSERT_TRUE_MESSAGE(FLT_EVAL_METHOD == 0, "float maths uses extra precision");
 }
 
 int main(void)
 {
-    int failures = 0;
-
-    failures += check(__STDC_VERSION__ == 199901L, "compiled as C99");
-    failures += check(sizeof(float) == sizeof(uint32_t), "float is 32 bits");
-    failures += check(FLT_RADIX == 2 && FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128,
-                      "float has the IEEE 754 single-precision format");
-    failures += check(FLT_EVAL_METHOD == 0, "float arithmetic is not done in extra precision");
-
-    return failures == 0 ? 0 : 1;
+    UNITY_BEGIN();
+    RUN_TEST(test_compiled_as_c99);
+    RUN_TEST(test_float_is_32_bit_ieee);
+    return UNITY_END();
 }

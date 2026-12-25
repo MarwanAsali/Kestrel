@@ -14,8 +14,6 @@
  *
  *   vec3_t quat_rotate_vec(quat_t q, vec3_t v);
  *       Turn v from body axes into NED axes. q must have unit norm.
- *
- * Requirement IDs are TBD until docs/SRS.md has them.
  */
 #include <math.h>
 #include <stdbool.h>
@@ -51,7 +49,7 @@ static void check_vec(float tol, float x, float y, float z, vec3_t v)
 
 /* ---- quat_normalize ---- */
 
-/* N1. |(1, -2, 2, 4)| = sqrt(1 + 4 + 4 + 16) = 5. Signs are kept. @verifies LLR-TBD */
+/* N1. |(1, -2, 2, 4)| = sqrt(1 + 4 + 4 + 16) = 5. Signs are kept. @verifies LLR-001 */
 static void test_normalize_scales_to_unit_norm(void)
 {
     quat_t q = {1.0f, -2.0f, 2.0f, 4.0f};
@@ -59,7 +57,7 @@ static void test_normalize_scales_to_unit_norm(void)
     check_quat(0.2f, -0.4f, 0.4f, 0.8f, q);
 }
 
-/* N2. A unit quaternion does not change. @verifies LLR-TBD */
+/* N2. A unit quaternion does not change. @verifies LLR-001 */
 static void test_normalize_keeps_unit_quaternion(void)
 {
     quat_t q = {1.0f, 0.0f, 0.0f, 0.0f};
@@ -67,7 +65,7 @@ static void test_normalize_keeps_unit_quaternion(void)
     check_quat(1.0f, 0.0f, 0.0f, 0.0f, q);
 }
 
-/* N3. Zero has no direction: refuse, do not divide by zero. @verifies LLR-TBD */
+/* N3. Zero has no direction: refuse, do not divide by zero. @verifies LLR-002 */
 static void test_normalize_rejects_zero(void)
 {
     quat_t q = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -75,7 +73,7 @@ static void test_normalize_rejects_zero(void)
     check_quat(0.0f, 0.0f, 0.0f, 0.0f, q);
 }
 
-/* N4. Too small to trust: refuse, and leave the input alone. @verifies LLR-TBD */
+/* N4. Too small to trust: refuse, and leave the input alone. @verifies LLR-002 */
 static void test_normalize_rejects_tiny(void)
 {
     quat_t q = {0.0f, 1e-10f, 0.0f, 0.0f};
@@ -97,13 +95,13 @@ static void check_normalize_rejects_in_each_component(float bad)
 }
 
 /* N5. NaN or infinity in any one component must not get through as "valid".
- * @verifies LLR-TBD */
+ * @verifies LLR-002 */
 static void test_normalize_rejects_nan(void)
 {
     check_normalize_rejects_in_each_component(NAN);
 }
 
-/* @verifies LLR-TBD */
+/* @verifies LLR-002 */
 static void test_normalize_rejects_infinity(void)
 {
     check_normalize_rejects_in_each_component(INFINITY);
@@ -111,7 +109,7 @@ static void test_normalize_rejects_infinity(void)
 
 /* ---- quat_multiply ---- */
 
-/* M1. Identity changes nothing, on either side. @verifies LLR-TBD */
+/* M1. Identity changes nothing, on either side. @verifies LLR-001 */
 static void test_multiply_by_identity(void)
 {
     const quat_t one = {1.0f, 0.0f, 0.0f, 0.0f};
@@ -121,7 +119,7 @@ static void test_multiply_by_identity(void)
 }
 
 /* M2. i*j = k but j*i = -k. Catches swapped arguments and the wrong (JPL) sign convention.
- * @verifies LLR-TBD */
+ * @verifies LLR-001 */
 static void test_multiply_order_matters(void)
 {
     const quat_t i = {0.0f, 1.0f, 0.0f, 0.0f};
@@ -135,7 +133,7 @@ static void test_multiply_order_matters(void)
  *   x = 1*6 + 2*5 + 3*8 - 4*7 =  12
  *   y = 1*7 - 2*8 + 3*5 + 4*6 =  30
  *   z = 1*8 + 2*7 - 3*6 + 4*5 =  24
- * @verifies LLR-TBD */
+ * @verifies LLR-001 */
 static void test_multiply_general_case(void)
 {
     const quat_t a = {1.0f, 2.0f, 3.0f, 4.0f};
@@ -145,7 +143,7 @@ static void test_multiply_general_case(void)
 
 /* ---- quat_rotate_vec: body to NED ---- */
 
-/* R1. No rotation. @verifies LLR-TBD */
+/* R1. No rotation. @verifies LLR-001 */
 static void test_rotate_by_identity(void)
 {
     const quat_t q = {1.0f, 0.0f, 0.0f, 0.0f};
@@ -153,7 +151,7 @@ static void test_rotate_by_identity(void)
     check_vec(TOL, 1.0f, -2.0f, 3.0f, quat_rotate_vec(q, v));
 }
 
-/* R2. Yaw +90 deg (heading east): the nose points east. @verifies LLR-TBD */
+/* R2. Yaw +90 deg (heading east): the nose points east. @verifies LLR-001 */
 static void test_rotate_yaw_90_nose_points_east(void)
 {
     const quat_t q = {S45, 0.0f, 0.0f, S45};
@@ -161,7 +159,7 @@ static void test_rotate_yaw_90_nose_points_east(void)
     check_vec(TOL, 0.0f, 1.0f, 0.0f, quat_rotate_vec(q, nose));
 }
 
-/* R3. Pitch +90 deg: the nose points up, which is -z in NED. @verifies LLR-TBD */
+/* R3. Pitch +90 deg: the nose points up, which is -z in NED. @verifies LLR-001 */
 static void test_rotate_pitch_90_nose_points_up(void)
 {
     const quat_t q = {S45, 0.0f, S45, 0.0f};
@@ -169,7 +167,7 @@ static void test_rotate_pitch_90_nose_points_up(void)
     check_vec(TOL, 0.0f, 0.0f, -1.0f, quat_rotate_vec(q, nose));
 }
 
-/* R4. Roll +90 deg: the right wing points down, +z in NED. @verifies LLR-TBD */
+/* R4. Roll +90 deg: the right wing points down, +z in NED. @verifies LLR-001 */
 static void test_rotate_roll_90_right_wing_points_down(void)
 {
     const quat_t q = {S45, S45, 0.0f, 0.0f};
@@ -180,7 +178,7 @@ static void test_rotate_roll_90_right_wing_points_down(void)
 /* R5. Held still at 30 deg of right bank, the accelerometer reads
  *   [0, -9.81 sin 30, -9.81 cos 30] = [0, -4.905, -8.4957092]
  * and in NED that is straight up: [0, 0, -9.81]. This is what the EKF will rely on.
- * The tolerance is 10 times larger because the numbers are. @verifies LLR-TBD */
+ * The tolerance is 10 times larger because the numbers are. @verifies LLR-001 */
 static void test_rotate_accelerometer_at_30_deg_bank(void)
 {
     const quat_t q = {C15, S15, 0.0f, 0.0f};
@@ -188,7 +186,7 @@ static void test_rotate_accelerometer_at_30_deg_bank(void)
     check_vec(1e-5f, 0.0f, 0.0f, -9.81f, quat_rotate_vec(q, accel));
 }
 
-/* R6. q and -q are the same rotation, so they must give the same result. @verifies LLR-TBD */
+/* R6. q and -q are the same rotation, so they must give the same result. @verifies LLR-001 */
 static void test_rotate_by_q_and_minus_q_is_the_same(void)
 {
     const quat_t q = {0.2f, -0.4f, 0.4f, 0.8f};
@@ -202,7 +200,7 @@ static void test_rotate_by_q_and_minus_q_is_the_same(void)
 
 /* C1. Rotating by a*b is the same as rotating by b, then by a. With a = yaw 90 and
  * b = roll 90: right wing -> down after the roll, and yaw leaves down alone. In the wrong
- * order the answer would be [-1, 0, 0]. @verifies LLR-TBD */
+ * order the answer would be [-1, 0, 0]. @verifies LLR-001 */
 static void test_multiply_and_rotate_agree_on_order(void)
 {
     const quat_t yaw = {S45, 0.0f, 0.0f, S45};

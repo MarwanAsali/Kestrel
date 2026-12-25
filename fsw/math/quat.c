@@ -43,3 +43,12 @@ vec3_t quat_rotate_vec(quat_t q, vec3_t v)
     r.z = v.z + q.w * t.z + (q.x * t.y - q.y * t.x);
     return r;
 }
+
+quat_t quat_from_euler(float roll, float pitch, float heading)
+{
+    /* One quaternion per axis, each using half its angle, then multiplied together. */
+    quat_t about_x = {cosf(0.5f * roll), sinf(0.5f * roll), 0.0f, 0.0f};
+    quat_t about_y = {cosf(0.5f * pitch), 0.0f, sinf(0.5f * pitch), 0.0f};
+    quat_t about_z = {cosf(0.5f * heading), 0.0f, 0.0f, sinf(0.5f * heading)};
+    return quat_multiply(about_z, quat_multiply(about_y, about_x));
+}
