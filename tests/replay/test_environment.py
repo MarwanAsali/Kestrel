@@ -8,7 +8,7 @@ REQUIREMENTS = Path(__file__).parents[2] / "requirements.txt"
 
 
 def test_installed_versions_match_pins():
-    """@verifies TBD"""
+    """@verifies LLR-003"""
     lines = [s.strip() for s in REQUIREMENTS.read_text().splitlines()]
     pins = dict(s.split("==") for s in lines if s and not s.startswith("#"))
     assert {"jsbsim", "numpy", "matplotlib", "pytest", "cmake"} <= pins.keys()
@@ -16,7 +16,7 @@ def test_installed_versions_match_pins():
 
 
 def test_c172x_ships_with_the_jsbsim_package():
-    """@verifies TBD"""
+    """@verifies LLR-003"""
     fdm = jsbsim.FGFDMExec(None)
     fdm.set_debug_level(0)
     assert fdm.load_model("c172x")

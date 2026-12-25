@@ -1,8 +1,8 @@
-"""Fly a scripted 60 s flight in JSBSim's Cessna 172 and log the truth to CSV.
+"""Fly JSBSim's Cessna 172 through a flight profile and log the truth to CSV.
 
 This is the only place where JSBSim's units (feet) are converted to SI.
 
-The flight:
+The main profile, "scripted", lasts 60 s:
      0 - 10 s  level
     10 - 20 s  gentle roll left and back
     20 - 30 s  gentle roll right and back
@@ -10,8 +10,8 @@ The flight:
     40 - 50 s  pitch down and back
     50 - 60 s  level
 
-A small feedback loop here tracks the scripted roll and pitch. It is test equipment to keep
-the aircraft from drifting away, not part of the flight software.
+PROFILES below lists the others. A small feedback loop here tracks the wanted roll and pitch.
+It is test equipment to keep the aircraft from drifting away, not part of the flight software.
 """
 import argparse
 import csv
@@ -24,7 +24,6 @@ import jsbsim
 M_PER_FT = 0.3048  # exact, by definition of the foot
 
 RATE_HZ = 100
-DURATION_S = 60
 
 ALTITUDE_FT = 4000.0
 AIRSPEED_KT = 100.0
@@ -79,11 +78,43 @@ def bump(t, start, length):
     return 0.5 * (1.0 - math.cos(2.0 * math.pi * (t - start) / length))
 
 
-def scripted_attitude(t):
-    """Target (roll, pitch) in rad at time t, relative to trim. Right and up are positive."""
+def hold(t, start, end, ramp):
+    """Smooth 0 -> 1, stay at 1, then 1 -> 0. The ramps lie inside [start, end]."""
+    if not start < t < end:
+        return 0.0
+    edge = min(t - start, end - t, ramp) / ramp
+    return 0.5 * (1.0 - math.cos(math.pi * edge))
+
+
+# Each profile gives the wanted (roll, pitch) in rad at time t, relative to trim.
+# Right and up are positive.
+
+def scripted(t):
     roll = ROLL_PEAK_RAD * (bump(t, 20, 10) - bump(t, 10, 10))
     pitch = PITCH_PEAK_RAD * (bump(t, 30, 10) - bump(t, 40, 10))
     return roll, pitch
+
+
+def steady_turn(bank_deg):
+    """10 s level, a right turn held at bank_deg for 60 s, 10 s level, with 5 s ramps."""
+    return lambda t: (math.radians(bank_deg) * hold(t, 10, 80, 5), 0.0)
+
+
+def unseen(t):
+    """Never used to tune the filter: a steep climbing turn, a shallow descending turn the
+    other way, then quick wing rocking. Do not tune the filter on it."""
+    roll = (25.0 * hold(t, 12, 34, 4) - 12.0 * hold(t, 38, 58, 4)
+            + 10.0 * math.sin(2.0 * math.pi * (t - 60) / 4) * hold(t, 60, 74, 2))
+    pitch = 3.0 * hold(t, 15, 31, 3) - 4.0 * hold(t, 40, 56, 4)
+    return math.radians(roll), math.radians(pitch)
+
+
+# name -> (duration in s, wanted attitude)
+PROFILES = {
+    "scripted": (60, scripted),
+    "unseen": (90, unseen),
+    **{f"turn_{bank}deg": (90, steady_turn(bank)) for bank in (3, 4, 5, 10, 20)},
+}
 
 
 def make_trimmed_c172():
@@ -112,8 +143,10 @@ def make_trimmed_c172():
     return fdm
 
 
-def fly():
-    """Run the flight. Returns (rows, fdm): one dict per 100 Hz sample, and the end state."""
+def fly(profile="scripted"):
+    """Run one flight profile. Returns (rows, fdm): one dict per 100 Hz sample, and the end state."""
+    duration_s, wanted_attitude = PROFILES[profile]
+    steps = duration_s * RATE_HZ
     fdm = make_trimmed_c172()
     phi_trim = fdm["attitude/phi-rad"]
     theta_trim = fdm["attitude/theta-rad"]
@@ -122,14 +155,14 @@ def fly():
     elevator_trim_rad = fdm["fcs/elevator-pos-rad"]
 
     rows = []
-    for i in range(DURATION_S * RATE_HZ + 1):
+    for i in range(steps + 1):
         t = i / RATE_HZ
         row = {"time_s": t}
         for name, (prop, to_si) in COLUMNS.items():
             row[name] = fdm[prop] * to_si
         rows.append(row)
 
-        roll, pitch = scripted_attitude(t)
+        roll, pitch = wanted_attitude(t)
         roll_error = phi_trim + roll - row["phi_rad"]
         pitch_error = theta_trim + pitch - row["theta_rad"]
         # Positive aileron rolls right. Positive elevator pitches DOWN, hence the minus.
@@ -138,7 +171,7 @@ def fly():
         elevator_rad = elevator_trim_rad - (KP_PITCH * pitch_error - KD_PITCH * row["q_rad_s"])
         fdm["fcs/elevator-cmd-norm"] = elevator_command(
             elevator_rad, fdm["fcs/elevator-pos-rad"], elevator_trim_rad, elevator_trim)
-        if i < DURATION_S * RATE_HZ and not fdm.run():
+        if i < steps and not fdm.run():
             raise RuntimeError(f"JSBSim stopped at t = {t} s")
     return rows, fdm
 
@@ -155,10 +188,11 @@ def write_csv(rows, path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--profile", default="scripted", choices=PROFILES)
     parser.add_argument("--out", default="logs/flight.csv")
     args = parser.parse_args()
 
-    rows, fdm = fly()
+    rows, fdm = fly(args.profile)
     write_csv(rows, args.out)
     print(f"wrote {len(rows)} samples to {args.out}")
     print(f"end of flight: t = {fdm.get_sim_time():.2f} s, "

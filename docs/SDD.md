@@ -34,8 +34,6 @@ These apply everywhere in the project. Never mix them.
 
 ## Attitude filter (EKF)
 
-Status: DRAFT, waiting for approval.
-
 ### The idea
 
 Gyros give smooth, fast attitude changes but drift. The accelerometer and magnetometer do not

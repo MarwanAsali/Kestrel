@@ -1,6 +1,6 @@
 # Software Requirements
 
-Status: DRAFT, waiting for approval.
+Status: approved for v0.1.
 
 IDs: `HLR-001` for high level, `LLR-001` for low level. Every test names the requirement it
 checks, and `tools/trace.py` builds the matrix.
@@ -13,8 +13,8 @@ checks, and `tools/trace.py` builds the matrix.
 - **Limits apply to the worst sample of the worst run**, over 10 runs with different fixed
   noise seeds, using the sensor errors in `docs/SDD.md`. RMS limits apply to each run.
 
-The accuracy limits come from a Python prototype of this design plus some margin, not from an
-aviation standard.
+**Where the accuracy limits come from:** results of a Python prototype of this design, plus some
+margin. They do not come from an aviation standard.
 
 ## High level
 
