@@ -1,0 +1,29 @@
+name: CI
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Build the Docker image
+        run: make docker-image
+
+      - name: Run the C and Python tests
+        run: make docker-test
+
+      - name: Fly the scripted flight and plot it
+        run: make docker-sim
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: flight-log
+          path: |
+            logs/flight.csv
+            logs/flight.png
