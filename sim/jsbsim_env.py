@@ -16,6 +16,7 @@ the aircraft from drifting away, not part of the flight software.
 import argparse
 import csv
 import math
+import os
 from pathlib import Path
 
 import jsbsim
@@ -90,7 +91,10 @@ def make_trimmed_c172():
     fdm.set_debug_level(0)
     if not fdm.load_model("c172x"):
         raise RuntimeError("JSBSim could not load c172x")
-    fdm.disable_output()  # c172x would otherwise write its own JSBout172B.csv here
+    # c172x wants to write its own JSBout172B.csv into the current folder. disable_output()
+    # is not enough: run_ic() still writes the first row, so send that to the null device.
+    fdm.set_output_filename(0, os.devnull)
+    fdm.disable_output()
     fdm.set_dt(1.0 / RATE_HZ)
     # Latitude must come first: setting it later makes JSBSim change the airspeed.
     fdm["ic/lat-geod-deg"] = LATITUDE_DEG
