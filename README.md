@@ -1,5 +1,7 @@
 # Kestrel
 
+[![CI](https://github.com/MarwanAsali/Kestrel/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MarwanAsali/Kestrel/actions/workflows/ci.yml)
+
 A C99 attitude estimator for a civil light aircraft: it works out roll, pitch and heading from
 noisy, imperfect sensors. It is a 7-state extended Kalman filter, tested on a laptop against the
 JSBSim Cessna 172 model. Software only, no hardware.
