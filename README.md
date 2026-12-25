@@ -15,6 +15,15 @@ Project setup. The estimator is not written yet.
 
 None yet. Every number that appears here will come from a script or CI run in this repo.
 
+## How to run it
+
+    make venv    # once: local Python environment with pinned versions
+    make build   # compile the C code
+    make test    # C tests, C tests with sanitizers, Python tests
+    make sim     # fly the scripted flight, write logs/flight.csv and logs/flight.png
+
+With Docker, `make docker-test` and so on run the same commands in the pinned image.
+
 ## Layout
 
 | Path | Contents |

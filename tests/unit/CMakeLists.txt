@@ -1,0 +1,3 @@
+add_executable(test_toolchain test_toolchain.c)
+target_link_libraries(test_toolchain PRIVATE kestrel_flags)
+add_test(NAME test_toolchain COMMAND test_toolchain)
