@@ -17,5 +17,10 @@ if(KESTREL_SANITIZE)
     target_link_options(kestrel_flags INTERFACE ${SAN})
 endif()
 
+# The flight software. It needs nothing but the C maths library.
+add_library(fsw STATIC fsw/math/quat.c)
+target_include_directories(fsw PUBLIC fsw/math)
+target_link_libraries(fsw PRIVATE kestrel_flags PUBLIC m)
+
 enable_testing()
 add_subdirectory(tests/unit)
